@@ -106,6 +106,11 @@ def migrate_config(cfg):
     if cfg.get("config_version", 1) < 3:
         cfg.setdefault("look", {}).setdefault("fire_drag", True)
         cfg["config_version"] = 3
+    if cfg.get("config_version", 1) < 4:
+        # BlueStacks limits pan moves to 125 Hz; steadier for games that read touch once per frame
+        if cfg.setdefault("look", {}).get("rate_hz", 250) == 250:
+            cfg["look"]["rate_hz"] = 125
+        cfg["config_version"] = 4
     return cfg
 
 
@@ -440,7 +445,7 @@ class Kairox:
         self.cfg = cfg
         self.toggle_key = cfg.get("toggle_aim_key", "F1").upper()
         self.free_key = (cfg.get("free_cursor_key") or "").upper()
-        self.look_interval = 1.0 / max(60, min(1000, cfg["look"].get("rate_hz", 250)))
+        self.look_interval = 1.0 / max(60, min(1000, cfg["look"].get("rate_hz", 125)))
         self.bindings = {}
         j = cfg["joystick"]
         for d in ("up", "down", "left", "right"):

@@ -886,6 +886,9 @@ class App:
                                                ("look", "y_ratio"), 0.3, 2.5)
         self.var_inv = self.bool_var(("look", "invert_y"))
         ttk.Checkbutton(t, text="Invert mouse Y", variable=self.var_inv).pack(anchor="w", pady=4)
+        self.rate_var = self.combo(t, "Aim update rate (Hz)", ("look", "rate_hz"), [60, 125, 250],
+                                   note="125 = BlueStacks. Lower if the camera jitters", cast=int)
+        self.rate_var.trace_add("write", lambda *_: self.root.after(300, self.reload_session))
         self.var_fd = self.bool_var(("look", "fire_drag"))
         ttk.Checkbutton(t, text="Aim with the fire button while shooting (BlueStacks shoot-and-drag)",
                         variable=self.var_fd).pack(anchor="w", pady=(0, 4))
@@ -1014,6 +1017,8 @@ class App:
         self.yr_var.set(look.get("y_ratio", 1.0))
         self.yr_lbl.config(text="%.2f" % look.get("y_ratio", 1.0))
         self.var_fd.set(bool(look.get("fire_drag", True)))
+        if self.rate_var.get() != str(look.get("rate_hz", 125)):
+            self.rate_var.set(str(look.get("rate_hz", 125)))
         self.var_inv.set(bool(look.get("invert_y", False)))
 
     def running(self):
