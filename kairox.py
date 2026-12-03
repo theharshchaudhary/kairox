@@ -213,6 +213,7 @@ class Phone:
         self.size = (2412, 1080)  # logical display size (follows rotation)
         self.dims = (1080, 2412)  # (short side, long side)
         self.probe_sent = 0.0
+        self.probe_manual = False
         self.screen_on = True
 
     def start(self):
@@ -269,13 +270,19 @@ class Phone:
                 if self.probe_sent:
                     rtt = (time.perf_counter() - self.probe_sent) * 1000
                     self.probe_sent = 0.0
-                    log("latency test: %.1f ms round trip to the phone's input controller "
-                        "(under ~15 ms is good)" % rtt)
+                    if self.probe_manual:
+                        log("latency test: %.1f ms round trip to the phone's input controller "
+                            "(under ~15 ms is good)" % rtt)
+                    elif rtt > 40:
+                        log("lag: phone input queue backed up (%.0f ms round trip)" % rtt)
         except OSError:
             pass
         self.alive = False
 
-    def probe_latency(self):
+    def probe_latency(self, manual=True):
+        if self.probe_sent and not manual and time.perf_counter() - self.probe_sent < 1.0:
+            return  # previous automatic probe still in flight
+        self.probe_manual = manual
         self.probe_sent = time.perf_counter()
         self.send(struct.pack(">BB", 8, 0))  # GET_CLIPBOARD, no copy key
 
@@ -338,6 +345,10 @@ class RAWINPUTDEVICE(ctypes.Structure):
 
 user32.DefWindowProcW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
 user32.DefWindowProcW.restype = LRESULT
+user32.CreateCursor.argtypes = [wt.HINSTANCE, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                ctypes.c_void_p, ctypes.c_void_p]
+user32.CreateCursor.restype = wt.HANDLE
+kernel32.GetTickCount.restype = wt.DWORD
 user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
 user32.RegisterClassW.restype = wt.ATOM
 user32.CreateWindowExW.argtypes = [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, ctypes.c_int, ctypes.c_int,
@@ -448,6 +459,9 @@ class Kairox:
         self.pending_cfg = None   # set from another thread to hot-reload the layout
         self.hider = None
         self.freelook = None      # (pid, button) while the free-look key is held
+        self.input_delay_max = 0  # ms the oldest raw-input report waited (per report period)
+        self.input_count = 0
+        self.last_lag_check = time.time()
         self.firedrag = None      # (pid, button) while fire is held in "aim with the fire button" mode
         self.look_pid = PID_LOOK
         self.look_hold_until = 0.0
@@ -873,6 +887,16 @@ class Kairox:
 
     def housekeeping(self):
         now = time.time()
+        if now - self.last_lag_check >= 2.0:
+            # lag watchdog: PC side (raw input waiting in our queue) and phone side (control round trip)
+            if self.input_delay_max > 20:
+                log("lag: PC input queue backed up %d ms (%d mouse/key reports/s)"
+                    % (self.input_delay_max, self.input_count / (now - self.last_lag_check)))
+            self.input_delay_max = 0
+            self.input_count = 0
+            self.last_lag_check = now
+            if self.aim_active():
+                self.phone.probe_latency(manual=False)
         if self.pending_cfg is not None:
             cfg, self.pending_cfg = self.pending_cfg, None
             self.release_all()
@@ -945,17 +969,14 @@ class Kairox:
         user32.RegisterClassW(ctypes.byref(wc))
         hwnd = user32.CreateWindowExW(0, wc.lpszClassName, "kairox-input", 0, 0, 0, 0, 0,
                                       None, None, hinst, None)
-        def hider_proc(h, msg, wparam, lparam):
-            if msg == WM_SETCURSOR:
-                user32.SetCursor(None)
-                return 1
-            if msg == WM_MOUSEACTIVATE:
-                return MA_NOACTIVATE
-            return user32.DefWindowProcW(h, msg, wparam, lparam)
-
-        self._hider_proc = WNDPROC(hider_proc)
+        # The hider sits under the locked cursor, so Windows sends it a message for every mouse
+        # report. Use the plain Windows window procedure (no Python per message) and a transparent
+        # class cursor; WS_EX_NOACTIVATE keeps clicks from taking focus away from the game window.
+        self._hider_proc = WNDPROC(ctypes.cast(user32.DefWindowProcW, ctypes.c_void_p).value)
+        self._blank_cursor = user32.CreateCursor(hinst, 0, 0, 32, 32, bytes([0xFF]) * 128, bytes(128))
         hc = WNDCLASSW()
         hc.lpfnWndProc = self._hider_proc
+        hc.hCursor = self._blank_cursor
         hc.hInstance = hinst
         hc.lpszClassName = "KairoxCursorHider%d" % id(self)
         user32.RegisterClassW(ctypes.byref(hc))
@@ -979,6 +1000,19 @@ class Kairox:
                 else:
                     timeout = 50
                 user32.MsgWaitForMultipleObjectsEx(0, None, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE)
+                # raw input first, handled directly; measure how long reports waited in the queue
+                now_tick = kernel32.GetTickCount()
+                while user32.PeekMessageW(ctypes.byref(msg), None, WM_INPUT, WM_INPUT, PM_REMOVE):
+                    delay = (now_tick - msg.time) & 0xFFFFFFFF
+                    if delay < 10000 and delay > self.input_delay_max:
+                        self.input_delay_max = delay
+                    self.input_count += 1
+                    try:
+                        self.on_raw_input(msg.lParam)
+                    except Exception:
+                        log(traceback.format_exc())
+                    if msg.wParam == 0:  # RIM_INPUT (foreground): let Windows clean up
+                        user32.DefWindowProcW(msg.hWnd, msg.message, msg.wParam, msg.lParam)
                 while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, PM_REMOVE):
                     user32.DispatchMessageW(ctypes.byref(msg))
                 # all pending mouse motion has been accumulated: send one touch move for it
