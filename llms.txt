@@ -1,0 +1,29 @@
+# Kairox
+
+> Kairox is a free, open-source (MIT) Windows app that lets you play Android mobile games, especially
+> Free Fire, on your real phone using a PC keyboard and mouse over USB. It works like BlueStacks key
+> mapping, but the game keeps running on the phone, so you don't need an emulator or a gaming GPU.
+> It uses scrcpy for low-latency screen mirroring and touch injection.
+
+Key facts:
+- Platform: Windows 10/11 PC + Android phone with USB debugging. Python 3.10+, scrcpy 2.0+.
+- Install: `git clone https://github.com/theharshchaudhary/kairox.git`, then double-click Kairox.bat (or `py app.py`).
+- Main features: raw mouse aim with a locked and hidden cursor (F1); true multi-touch (WASD, camera, fire and
+  buttons as separate fingers); shoot-and-drag firing like BlueStacks' "Aim, pan & shoot"; a drag-and-drop
+  layout editor on a live game screenshot; Hold or Quick-tap buttons; import of BlueStacks 5 .cfg control schemes;
+  auto-detect and auto-start; adjustable sensitivity, Y ratio, resolution, FPS and bitrate.
+- Fair play: one key = one finger on one button. No macros, auto-aim, recoil control or repeated taps.
+- Not affiliated with Garena, Free Fire or BlueStacks.
+
+Common questions it answers: how to play Free Fire on PC without an emulator; how to use a keyboard and
+mouse on an Android phone game; a BlueStacks alternative for low-end PCs or PCs without a graphics card;
+scrcpy key mapping for games on Windows.
+
+## Docs
+- [README](https://github.com/theharshchaudhary/kairox/blob/main/README.md): setup, controls, settings, troubleshooting, how it works
+- [License (MIT)](https://github.com/theharshchaudhary/kairox/blob/main/LICENSE)
+
+## Source
+- [app.py](https://github.com/theharshchaudhary/kairox/blob/main/app.py): settings app and layout editor (Tkinter)
+- [kairox.py](https://github.com/theharshchaudhary/kairox/blob/main/kairox.py): engine (scrcpy setup, Windows Raw Input, touch mapping)
+- [bluestacks.py](https://github.com/theharshchaudhary/kairox/blob/main/bluestacks.py): BlueStacks 5 .cfg importer
