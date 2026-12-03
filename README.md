@@ -33,6 +33,7 @@ only shows the screen and sends touches.
 | F1 | Hide + lock the mouse (it turns the camera, LMB fires, RMB scopes) / show it again for menus |
 | hold X | Free cursor while aiming |
 | hold V | Free look (look around without turning) |
+| hold LMB (aim mode) | Fire; the mouse drags the fire button to aim while shooting (BlueStacks' shoot-and-drag). Can be turned off in Controls |
 | Left click / right click (cursor mode) | Tap or drag on the phone / Back |
 | F9 / F10 | Mouse sensitivity down/up (saved) |
 | F7 | Phone screen off/on (keeps mirroring) |

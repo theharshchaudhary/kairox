@@ -103,6 +103,9 @@ def migrate_config(cfg):
         if abs(look.get("x", 0.6) - 0.8221) < 1e-3:  # old aim point from the first import
             look["x"], look["y"] = 0.6, 0.4
         cfg["config_version"] = 2
+    if cfg.get("config_version", 1) < 3:
+        cfg.setdefault("look", {}).setdefault("fire_drag", True)
+        cfg["config_version"] = 3
     return cfg
 
 
@@ -424,6 +427,7 @@ class Kairox:
         self.pending_cfg = None   # set from another thread to hot-reload the layout
         self.hider = None
         self.freelook = None      # (pid, button) while the free-look key is held
+        self.firedrag = None      # (pid, button) while fire is held in "aim with the fire button" mode
         self.look_pid = PID_LOOK
         self.look_hold_until = 0.0
         self.last_look_send = 0.0
@@ -507,6 +511,7 @@ class Kairox:
         self.scheduled.clear()
         self.look_acc = [0.0, 0.0]
         self.freelook = None
+        self.firedrag = None
 
     # ---------------- modes
     def aim_active(self):
@@ -622,6 +627,22 @@ class Kairox:
                         self.look_acc = [0.0, 0.0]
                     rel.append(r)
                 return
+            if ("MOUSE_LEFT" in b.get("keys", ()) and self.aim_active() and not self.freelook
+                    and self.cfg["look"].get("fire_drag", True)):
+                # like BlueStacks' Aim/pan/shoot "drag from the fire button" mode: lift the camera
+                # finger, press fire, and let the mouse drag the fire finger (Free Fire turns the
+                # camera when the fire button is dragged). Release: the camera finger comes back.
+                self.drop_look()
+                if self.fdown(pid, x, y):
+                    self.firedrag = (pid, b)
+                    self.look_hold_until = time.perf_counter() + LOOK_START_HOLD
+
+                    def r():
+                        self.fup(pid)
+                        self.firedrag = None
+                        self.look_acc = [0.0, 0.0]
+                    rel.append(r)
+                return
             if b.get("mode") == "tap":
                 # quick tap: a held finger on the right side can steal the camera in some games
                 if self.fdown(pid, x, y):
@@ -699,9 +720,26 @@ class Kairox:
             return
         look = self.cfg["look"]
         w, h = self.phone.size
+        m = 0.03 * min(w, h)  # keep the finger this far from the screen edges
+        if self.firedrag:
+            pid, b = self.firedrag
+            if pid not in self.fingers:
+                return
+            x, y = self.fingers[pid]
+            nx, ny = x + ix, y + iy
+            if not (m <= nx <= w - m and m <= ny <= h - m):
+                # reached a screen edge: re-press the fire button and carry on from there
+                # (BlueStacks does the same; firing pauses for one frame)
+                fx, fy = self.px(b["x"], b["y"])
+                self.fup(pid)
+                self.fdown(pid, fx, fy)
+                self.look_hold_until = time.perf_counter() + LOOK_START_HOLD
+                self.look_acc = [self.look_acc[0] + ix, self.look_acc[1] + iy]
+                return
+            self.fmove(pid, nx, ny)
+            return
         ox, oy = self.px(look["x"], look["y"])
         R = look.get("reset_radius", 0.45) * min(w, h)
-        m = 0.03 * min(w, h)  # keep the finger this far from the screen edges
         pid = self.look_pid
         if pid not in self.fingers:
             self.fdown(pid, ox, oy)
@@ -724,6 +762,7 @@ class Kairox:
         self.last_look_move = time.perf_counter()
 
     def drop_look(self):
+        self.firedrag = None
         self.fup(PID_LOOK)
         self.fup(PID_LOOK2)
         self.look_acc = [0.0, 0.0]

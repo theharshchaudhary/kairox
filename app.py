@@ -721,8 +721,10 @@ class LayoutEditor(tk.Toplevel):
             slider("Pan area", 0.15, 1.0, lambda: self.look.get("reset_radius", 0.45),
                    lambda v: self.look.__setitem__("reset_radius", v))
             bs = self.look.get("bluestacks_sensitivity")
-            note(("Your BlueStacks sensitivity was %.2f. Kairox's scale is different, so tune by feel "
-                  "(F9/F10 in game). " % bs if bs else "") +
+            note(("Your BlueStacks sensitivity was %.2f. Kairox uses the same scale as BlueStacks "
+                  "(1 mouse count = sensitivity x 1 pixel on a 1080p-tall screen), but Free Fire's own "
+                  "in-game sensitivity may differ between the emulator and your phone, so fine-tune with "
+                  "F9/F10. " % bs if bs else "") +
                  "The crosshair is where the virtual finger starts dragging: put it on an EMPTY spot "
                  "(dragging over other buttons is fine). Fire is the tap spot bound to LMB.")
 
@@ -884,6 +886,9 @@ class App:
                                                ("look", "y_ratio"), 0.3, 2.5)
         self.var_inv = self.bool_var(("look", "invert_y"))
         ttk.Checkbutton(t, text="Invert mouse Y", variable=self.var_inv).pack(anchor="w", pady=4)
+        self.var_fd = self.bool_var(("look", "fire_drag"))
+        ttk.Checkbutton(t, text="Aim with the fire button while shooting (BlueStacks shoot-and-drag)",
+                        variable=self.var_fd).pack(anchor="w", pady=(0, 4))
 
         for label, key in (("Show/hide + lock mouse", "toggle_aim_key"), ("Hold for free cursor", "free_cursor_key")):
             row = ttk.Frame(t)
@@ -1008,6 +1013,8 @@ class App:
         self.sens_lbl.config(text="%.2f" % look.get("sensitivity", 1.0))
         self.yr_var.set(look.get("y_ratio", 1.0))
         self.yr_lbl.config(text="%.2f" % look.get("y_ratio", 1.0))
+        self.var_fd.set(bool(look.get("fire_drag", True)))
+        self.var_inv.set(bool(look.get("invert_y", False)))
 
     def running(self):
         return self.thread is not None and self.thread.is_alive()

@@ -25,7 +25,8 @@
     "y_ratio": 1.25,
     "invert_y": false,
     "bluestacks_sensitivity": 2.0,
-    "rate_hz": 250
+    "rate_hz": 250,
+    "fire_drag": true
   },
   "joystick": {
     "x": 0.1337,
