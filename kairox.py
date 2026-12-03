@@ -111,6 +111,13 @@ def migrate_config(cfg):
         if cfg.setdefault("look", {}).get("rate_hz", 250) == 250:
             cfg["look"]["rate_hz"] = 125
         cfg["config_version"] = 4
+    if cfg.get("config_version", 1) < 5:
+        # Snapdragon encoders: low-latency mode sends each frame as soon as it is encoded
+        # (other encoders ignore the unknown key)
+        sc = cfg.setdefault("scrcpy", {})
+        if sc.get("codec_options", "priority=0") == "priority=0":
+            sc["codec_options"] = "priority=0,vendor.qti-ext-enc-low-latency.enable=1"
+        cfg["config_version"] = 5
     return cfg
 
 
@@ -995,8 +1002,8 @@ def launch_scrcpy(scrcpy_dir, serial, cfg):
             "--max-fps=%d" % sc.get("max_fps", 90),
             "--video-bit-rate=" + str(sc.get("bit_rate", "12M")),
             "--print-fps"]
-    if sc.get("codec_options", "priority=0"):
-        args.append("--video-codec-options=" + sc.get("codec_options", "priority=0"))  # 0 = real-time
+    if sc.get("codec_options", "priority=0,vendor.qti-ext-enc-low-latency.enable=1"):
+        args.append("--video-codec-options=" + sc.get("codec_options", "priority=0,vendor.qti-ext-enc-low-latency.enable=1"))  # 0 = real-time
     if sc.get("audio", True):
         args += ["--audio-codec=raw", "--audio-buffer=%d" % sc.get("audio_buffer_ms", 40)]
     else:

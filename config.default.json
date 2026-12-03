@@ -15,7 +15,7 @@
     "audio_buffer_ms": 40,
     "fullscreen": false,
     "extra_args": [],
-    "codec_options": "priority=0"
+    "codec_options": "priority=0,vendor.qti-ext-enc-low-latency.enable=1"
   },
   "look": {
     "x": 0.6,
