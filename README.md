@@ -53,6 +53,9 @@ Kairox was built for **Free Fire**, but its layout editor works with any landsca
 
 **2. Get Kairox**
 
+Download **`Kairox-vX.Y.Z.zip`** from the [latest release](https://github.com/theharshchaudhary/kairox/releases/latest)
+and extract it, or clone the repo:
+
 ```bash
 git clone https://github.com/theharshchaudhary/kairox.git
 ```
