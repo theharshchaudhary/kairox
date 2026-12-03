@@ -728,12 +728,10 @@ class Kairox:
             x, y = self.fingers[pid]
             nx, ny = x + ix, y + iy
             if not (m <= nx <= w - m and m <= ny <= h - m):
-                # reached a screen edge: re-press the fire button and carry on from there
-                # (BlueStacks does the same; firing pauses for one frame)
-                fx, fy = self.px(b["x"], b["y"])
-                self.fup(pid)
-                self.fdown(pid, fx, fy)
-                self.look_hold_until = time.perf_counter() + LOOK_START_HOLD
+                # reached a screen edge (e.g. pulling down against recoil): keep the fire finger
+                # down so shooting never stops, and hand the camera over to the normal aim finger.
+                # (BlueStacks lifts and re-presses fire here, which pauses firing for a frame.)
+                self.firedrag = None
                 self.look_acc = [self.look_acc[0] + ix, self.look_acc[1] + iy]
                 return
             self.fmove(pid, nx, ny)
@@ -990,7 +988,8 @@ def launch_scrcpy(scrcpy_dir, serial, cfg):
             "--video-codec=" + sc.get("video_codec", "h264"),
             "--max-size=%d" % sc.get("max_size", 1600),
             "--max-fps=%d" % sc.get("max_fps", 90),
-            "--video-bit-rate=" + str(sc.get("bit_rate", "12M"))]
+            "--video-bit-rate=" + str(sc.get("bit_rate", "12M")),
+            "--print-fps"]
     if sc.get("codec_options", "priority=0"):
         args.append("--video-codec-options=" + sc.get("codec_options", "priority=0"))  # 0 = real-time
     if sc.get("audio", True):
@@ -1004,12 +1003,34 @@ def launch_scrcpy(scrcpy_dir, serial, cfg):
                             errors="replace", creationflags=CREATE_NO_WINDOW)
 
 
-def pipe_to_log(proc, prefix):
+FPS_RE = re.compile(r"(\d+) fps(?: \(\+(\d+) frames? skipped\))?")
+
+
+def pipe_to_log(proc, prefix, target_fps=None):
+    """Forward scrcpy output to the log. FPS lines (one per second) are only shown when frames
+    are dropped by the phone (low fps) or skipped by the PC (frames arrived faster than shown)."""
+    state = {"last": 0.0, "low": 0}
+
     def run():
         for line in proc.stdout:
             line = line.rstrip()
-            if line:
-                log(prefix + line)
+            if not line:
+                continue
+            m = FPS_RE.search(line)
+            if m:
+                fps, skipped = int(m.group(1)), int(m.group(2) or 0)
+                state["low"] = state["low"] + 1 if target_fps and fps < target_fps * 0.85 else 0
+                now = time.time()
+                if (skipped or state["low"] >= 2) and now - state["last"] > 5:
+                    state["last"] = now
+                    why = []
+                    if state["low"]:
+                        why.append("phone sent only %d fps (normal on still menus)" % fps)
+                    if skipped:
+                        why.append("PC skipped %d frames" % skipped)
+                    log("video: " + ", ".join(why))
+                continue
+            log(prefix + line)
     threading.Thread(target=run, daemon=True).start()
 
 
@@ -1104,7 +1125,7 @@ class Session:
             if cfg.get("launch_app_on_start") and cfg.get("launch_app"):
                 self.phone.start_app(cfg["launch_app"])
             self.scrcpy_proc = launch_scrcpy(self.scrcpy_dir, serial, cfg)
-            pipe_to_log(self.scrcpy_proc, "scrcpy: ")
+            pipe_to_log(self.scrcpy_proc, "scrcpy: ", self.cfg.get("scrcpy", {}).get("max_fps", 60))
             self.mapper = Kairox(cfg, self.phone, self.scrcpy_proc)
             if self.stopping:
                 return
