@@ -19,13 +19,13 @@
   },
   "look": {
     "x": 0.6,
-    "y": 0.4,
-    "reset_radius": 0.9,
+    "y": 0.5,
+    "reset_radius": 1.0,
     "sensitivity": 1.0,
     "y_ratio": 1.25,
     "invert_y": false,
     "bluestacks_sensitivity": 2.0,
-    "rate_hz": 125,
+    "rate_hz": 250,
     "fire_drag": true
   },
   "joystick": {

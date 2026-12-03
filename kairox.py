@@ -118,6 +118,15 @@ def migrate_config(cfg):
         if sc.get("codec_options", "priority=0") == "priority=0":
             sc["codec_options"] = "priority=0,vendor.qti-ext-enc-low-latency.enable=1"
         cfg["config_version"] = 5
+    if cfg.get("config_version", 1) < 6:
+        # matched to the user's best BlueStacks scheme ("Tweaks" field): every mouse move is sent
+        # (no 125 Hz limit) and the camera finger only resets at the screen edges
+        look = cfg.setdefault("look", {})
+        if look.get("rate_hz", 250) == 125:
+            look["rate_hz"] = 250
+        if look.get("reset_radius", 1.0) < 1.0:
+            look["reset_radius"] = 1.0
+        cfg["config_version"] = 6
     return cfg
 
 
@@ -452,7 +461,7 @@ class Kairox:
         self.cfg = cfg
         self.toggle_key = cfg.get("toggle_aim_key", "F1").upper()
         self.free_key = (cfg.get("free_cursor_key") or "").upper()
-        self.look_interval = 1.0 / max(60, min(1000, cfg["look"].get("rate_hz", 125)))
+        self.look_interval = 1.0 / max(60, min(1000, cfg["look"].get("rate_hz", 250)))
         self.bindings = {}
         j = cfg["joystick"]
         for d in ("up", "down", "left", "right"):
