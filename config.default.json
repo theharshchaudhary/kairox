@@ -1,0 +1,191 @@
+{
+  "serial": null,
+  "launch_app": "com.dts.freefireth",
+  "launch_app_on_start": true,
+  "auto_start": false,
+  "screen_off_while_playing": false,
+  "toggle_aim_key": "F1",
+  "free_cursor_key": "X",
+  "scrcpy": {
+    "max_size": 1600,
+    "max_fps": 90,
+    "bit_rate": "12M",
+    "video_codec": "h264",
+    "audio": true,
+    "audio_buffer_ms": 40,
+    "fullscreen": false,
+    "extra_args": [],
+    "codec_options": "priority=0"
+  },
+  "look": {
+    "x": 0.6,
+    "y": 0.4,
+    "reset_radius": 0.9,
+    "sensitivity": 1.0,
+    "y_ratio": 1.25,
+    "invert_y": false,
+    "bluestacks_sensitivity": 2.0,
+    "rate_hz": 250
+  },
+  "joystick": {
+    "x": 0.1337,
+    "y": 0.751,
+    "radius": 0.16,
+    "up": [
+      "W"
+    ],
+    "down": [
+      "S"
+    ],
+    "left": [
+      "A"
+    ],
+    "right": [
+      "D"
+    ]
+  },
+  "buttons": {
+    "Fire": {
+      "keys": [
+        "MOUSE_LEFT"
+      ],
+      "x": 0.855,
+      "y": 0.7486
+    },
+    "Scope": {
+      "keys": [
+        "MOUSE_RIGHT"
+      ],
+      "x": 0.9667,
+      "y": 0.5336
+    },
+    "Jump": {
+      "keys": [
+        "SPACE"
+      ],
+      "x": 0.9699,
+      "y": 0.6709
+    },
+    "Crouch": {
+      "keys": [
+        "C"
+      ],
+      "x": 0.9521,
+      "y": 0.8885
+    },
+    "Prone": {
+      "keys": [
+        "Z"
+      ],
+      "x": 0.8574,
+      "y": 0.9309
+    },
+    "Heal / Medkit": {
+      "keys": [
+        "4"
+      ],
+      "x": 0.0248,
+      "y": 0.629
+    },
+    "Weapon 1": {
+      "keys": [
+        "1"
+      ],
+      "x": 0.8708,
+      "y": 0.2152
+    },
+    "Weapon 2": {
+      "keys": [
+        "2"
+      ],
+      "x": 0.9242,
+      "y": 0.2152
+    },
+    "Weapon 3 (melee)": {
+      "keys": [
+        "3"
+      ],
+      "x": 0.974,
+      "y": 0.2152
+    },
+    "Gloo wall": {
+      "keys": [
+        "5"
+      ],
+      "x": 0.743,
+      "y": 0.4247
+    },
+    "Revive": {
+      "keys": [
+        "B"
+      ],
+      "x": 0.7731,
+      "y": 0.6626
+    },
+    "Reload": {
+      "keys": [
+        "R"
+      ],
+      "x": 0.9302,
+      "y": 0.0948
+    },
+    "Grenade": {
+      "keys": [
+        "G"
+      ],
+      "x": 0.0209,
+      "y": 0.7287
+    },
+    "Interact / Pick": {
+      "keys": [
+        "F"
+      ],
+      "x": 0.7739,
+      "y": 0.4873
+    },
+    "Skill": {
+      "keys": [
+        "E"
+      ],
+      "x": 0.7994,
+      "y": 0.9273
+    },
+    "Sprint": {
+      "keys": [
+        "LSHIFT"
+      ],
+      "x": 0.1317,
+      "y": 0.4315
+    },
+    "Free look": {
+      "keys": [
+        "V"
+      ],
+      "type": "freelook",
+      "x": 0.7614,
+      "y": 0.4016,
+      "radius": 0.3
+    },
+    "Bag": {
+      "keys": [
+        "TAB"
+      ],
+      "x": 0.024,
+      "y": 0.5036
+    },
+    "Map": {
+      "keys": [
+        "M"
+      ],
+      "x": 0.0713,
+      "y": 0.1491
+    },
+    "Mic": {
+      "keys": [
+        "T"
+      ],
+      "x": 0.1464,
+      "y": 0.0341
+    }
+  }
+}
